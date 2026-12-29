@@ -93,6 +93,12 @@
       .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
       .member .num{ display:block; font-family:"ZCOOL KuaiLe","Yuanti SC",sans-serif; font-size:27px; line-height:1.2; font-variant-numeric:tabular-nums; }
       .member .num small{ font-size:12px; color:var(--muted); margin-left:3px; font-family:inherit; }
+      .member .solo{
+        display:inline-block; font-size:11.5px; font-weight:700; color:#8a6d4a;
+        background:rgba(255,255,255,.68); border:1px dashed color-mix(in srgb, var(--mc) 55%, #fff);
+        border-radius:999px; padding:2px 8px; margin:1px 0 4px; font-variant-numeric:tabular-nums; white-space:nowrap;
+      }
+      .member .solo::before{ content:"★ "; color:#e0a83c; }
       .member .sub{ display:block; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
       .member .bar{ display:block; height:5px; border-radius:3px; background:rgba(255,255,255,.75); margin-top:7px; overflow:hidden; }
       .member .bar i{ display:block; height:100%; border-radius:3px; transition:width .3s; opacity:.75; }
@@ -360,7 +366,7 @@
           <div class="page-left-inner">
             <span class="tape" aria-hidden="true"></span>
             <h1>马桶<br />非团体资源mini表 <span class="star-deco" aria-hidden="true">✦</span></h1>
-            <p class="subtitle">出道至今 · 非全员出演手账</p>
+            <p class="subtitle">出道至今 · 非全员资源记录</p>
             <p class="lead">综艺、MC、固定资源、电台 DJ 与嘉宾、cover 合作舞台、杂志、代言与品牌活动、时装周、OST 音源。点成员卡或下方选项即可筛选，计数随筛选实时变化；<strong>★</strong> 为独自出演。<strong>数据截止 2026-12-29</strong>，官宣未举行的舞台浅灰显示、暂不计数。</p>
 
             <section class="totals" id="totals" aria-label="成员期次总览"></section>
@@ -537,13 +543,15 @@
       }
 
       function renderTotals(rows){
-        var totals = {}, entries = {};
-        MEMBERS.forEach(function(m){ totals[m]=0; entries[m]=0; });
+        var totals = {}, entries = {}, soloTotals = {};
+        MEMBERS.forEach(function(m){ totals[m]=0; entries[m]=0; soloTotals[m]=0; });
         rows.forEach(function(e){
           e.members.forEach(function(m){
             if (e.cancelled || e.upcoming) return;
             entries[m] += 1;
             totals[m] += (state.countMode === "episodes" ? e.count : 1);
+            /* 个人期数：★独自出演（单人条目）按期次计，取消/未举行不计 */
+            if (e.members.length === 1) soloTotals[m] += e.count;
           });
         });
         var max = Math.max.apply(null, MEMBERS.map(function(m){ return totals[m]; }).concat([1]));
@@ -556,6 +564,7 @@
           return '<button type="button" class="member" data-member="'+esc(m)+'" aria-pressed="'+on+'" style="--mc:'+COLORS[m]+'" title="点选筛选'+esc(m)+'">'
             + '<span class="name"><span class="dot" style="background:'+COLORS[m]+'"></span>'+esc(m)+'</span>'
             + '<span class="num">'+totals[m]+'<small>'+unit+'</small></span>'
+            + '<span class="solo">个人 '+soloTotals[m]+' 期</span>'
             + '<span class="sub">'+sub+'</span>'
             + '<span class="bar"><i style="width:'+Math.round(totals[m]/max*100)+'%;background:'+COLORS[m]+'"></i></span>'
             + '</button>';
@@ -578,8 +587,8 @@
           && state.forms.size===FORMS.length
           && CATS.every(function(c){ return c==="边界项" || state.cats.has(c); }) && !state.query;
         el("totalsNote").textContent = isAll
-          ? "全时期总数（固定 MC / 介待朋按实际主持期数计，取消未表演、官宣未举行不计；数据截止 2026-12-29）。点成员卡只看该成员，再点恢复。"
-          : "当前筛选下的计数（取消未表演、官宣未举行不计）。点成员卡切换该成员，再点已选成员可取消。";
+          ? "全时期总数（固定 MC / 介待朋按实际主持期数计，取消未表演、官宣未举行不计；「个人」为★独自出演期次；数据截止 2026-12-29）。点成员卡只看该成员，再点恢复。"
+          : "当前筛选下的计数（取消未表演、官宣未举行不计；「个人」为★独自出演期次）。点成员卡切换该成员，再点已选成员可取消。";
       }
 
       function rowHtml(e, isBoundary){
