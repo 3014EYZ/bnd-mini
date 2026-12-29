@@ -144,13 +144,15 @@
 
       /* right page entries */
       .resultbar{
-        position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline;
+        position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;
         background:linear-gradient(rgba(255,253,246,.94),rgba(255,253,246,.88));
         backdrop-filter:blur(3px);
         padding:8px 2px 10px; margin:-8px 0 4px; font-size:13px; color:var(--muted);
         border-bottom:2px dashed var(--line);
       }
       .resultbar strong{ color:var(--ink); font-size:17px; font-variant-numeric:tabular-nums; }
+      .resultbar .sort-seg{ margin-left:auto; flex:none; }
+      .resultbar .sort-seg button{ padding:6px 12px; min-height:36px; white-space:nowrap; }
       .yearhead{
         display:flex; align-items:baseline; gap:10px; margin:26px 0 6px;
         font-family:"ZCOOL KuaiLe","Yuanti SC",sans-serif; font-size:24px; font-weight:400;
@@ -407,8 +409,8 @@
               <div class="searchrow">
                 <input type="search" id="query" placeholder="搜索节目、舞台、品牌……如：介待朋 / MAMA / 香蕉牛奶" aria-label="关键词搜索" />
                 <span class="seg" role="group" aria-label="排序">
-                  <button type="button" id="sortDesc" aria-pressed="true">时间倒序</button>
-                  <button type="button" id="sortAsc" aria-pressed="false">时间正序</button>
+                  <button type="button" id="sortDesc" data-sort="desc" aria-pressed="true">时间倒序 ↓</button>
+                  <button type="button" id="sortAsc" data-sort="asc" aria-pressed="false">时间正序 ↑</button>
                 </span>
                 <button type="button" class="reset" id="reset">重置筛选</button>
               </div>
@@ -625,7 +627,10 @@
           + (cancelledN ? "<span>含取消未表演 "+cancelledN+" 条（不计期次）</span>" : "")
           + (upcomingN ? "<span>含官宣未举行 "+upcomingN+" 条（暂不计数）</span>" : "")
           + (boundaryRows.length ? "<span>另有边界项 "+boundaryRows.length+" 条</span>" : "")
-          + "<span>"+(state.sortDesc?"时间倒序":"时间正序")+"</span>";
+          + '<span class="seg sort-seg" role="group" aria-label="排序方式">'
+          + '<button type="button" data-sort="desc" aria-pressed="'+state.sortDesc+'">时间倒序 ↓</button>'
+          + '<button type="button" data-sort="asc" aria-pressed="'+(!state.sortDesc)+'">时间正序 ↑</button>'
+          + "</span>";
         if (!all.length){
           el("results").innerHTML = '<div class="card empty">这个组合下没有资源。<br />放宽年份、成员或类型选项，或者点「重置筛选」。</div>';
           return;
@@ -647,8 +652,9 @@
         el("modeAll").setAttribute("aria-pressed", state.memberMode==="all");
         el("countEpisodes").setAttribute("aria-pressed", state.countMode==="episodes");
         el("countEntries").setAttribute("aria-pressed", state.countMode==="entries");
-        el("sortDesc").setAttribute("aria-pressed", state.sortDesc);
-        el("sortAsc").setAttribute("aria-pressed", !state.sortDesc);
+        Array.prototype.forEach.call(document.querySelectorAll("[data-sort]"), function(b){
+          b.setAttribute("aria-pressed", (b.getAttribute("data-sort") === "desc") === state.sortDesc ? "true" : "false");
+        });
       }
 
       function render(){
@@ -675,8 +681,21 @@
       el("modeAll").addEventListener("click", function(){ state.memberMode="all"; render(); });
       el("countEpisodes").addEventListener("click", function(){ state.countMode="episodes"; render(); });
       el("countEntries").addEventListener("click", function(){ state.countMode="entries"; render(); });
-      el("sortDesc").addEventListener("click", function(){ state.sortDesc=true; render(); });
-      el("sortAsc").addEventListener("click", function(){ state.sortDesc=false; render(); });
+      document.addEventListener("click", function(e){
+        var b = e.target.closest ? e.target.closest("[data-sort]") : null;
+        if (!b) return;
+        var desc = b.getAttribute("data-sort") === "desc";
+        if (desc === state.sortDesc) return;
+        var fromList = !!b.closest("#resultbar");
+        state.sortDesc = desc;
+        render();
+        if (fromList){
+          if (isFlip()) el("pageRight").scrollTop = 0;
+          else window.scrollTo(0, Math.max(0, el("pageRight").getBoundingClientRect().top + window.scrollY - 8));
+          var nb = el("resultbar").querySelector('[data-sort="'+(desc?"desc":"asc")+'"]');
+          if (nb) nb.focus({ preventScroll: true });
+        }
+      });
       el("reset").addEventListener("click", function(){
         state.years=new Set(YEARS); state.members=new Set(MEMBERS);
         state.forms=new Set(FORMS); state.cats=defaultCats();
